@@ -5,6 +5,10 @@ import aws_cdk as cdk
 
 from async_api.async_api_stack import AsyncApiStack
 
+env = cdk.Environment(
+    account=os.getenv('CDK_ACCOUNT', ""),
+    region=os.getenv('CDK_REGION', "")
+)
 
 app = cdk.App()
 AsyncApiStack(app, "AsyncApiStack",
