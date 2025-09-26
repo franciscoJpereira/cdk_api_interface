@@ -5,6 +5,34 @@ from aws_cdk import (
 )
 
 class AsyncApiLambda(Construct):
+
+    def __check_sqs(self, **kwargs):
+        sqs = kwargs.get("sqs_queue", None)
+        if sqs is None:
+            return
+        self.lambda_policy.add_statements(
+            _iam.PolicyStatement(
+                actions=["sqs:SendMessage"],
+                resources=[sqs]
+            )
+        )
+        #KMS must be added to the policy if the queue is encrypted
+        kms = kwargs.get("kms_key", None)
+        if kms is None:
+            return
+        self.lambda_policy.add_statements(
+            _iam.PolicyStatement(
+                actions=[
+                    "kms:Encrypt",
+                    "kms:Decrypt",
+                    "kms:ReEncrypt*",
+                    "kms:GenerateDataKey",
+                    "kms:DescribeKey"
+                    ],
+                resources=[kms]
+            )
+        )
+
     def __init__(self, 
                  scope: Construct, 
                  construct_id: str, 
@@ -22,6 +50,8 @@ class AsyncApiLambda(Construct):
         :param code: The code of the lambda function
         :param handler: The handler of the lambda function
         :param kwargs: Keyword arguments passed on to the lambda function
+            :param sqs_queue: The SQS queue to send messages to
+            :param kms_key: The KMS key used for encryption by the queue
         """
         super().__init__(scope, construct_id, **kwargs)
 
@@ -35,7 +65,9 @@ class AsyncApiLambda(Construct):
                 )
             ]
         )
-
+        # I leave the call, but it is not needed, since SQS takes care via
+        # grant_send_messages
+        #self.__check_sqs(**kwargs)
         self.lambda_role = _iam.Role(
             self,
             "Role",
