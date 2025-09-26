@@ -1,7 +1,54 @@
-def worker_handler(event, context):
+from common.status import Request, Result
 
-    return "Hello, World from worker!"
+def retrieve_request(request_id: str):
+    if request_id is None:
+        return {
+            "statusCode": 400,
+            "body": "Missing requestid query param"
+        }
+    req = Request.retrieve(request_id)
+    
+    return {
+        "statusCode": 200,
+        "body": req.to_json() 
+    }
+
+def worker_handler(event, context):
+    path = event.get("path", None)
+    if path is None:
+        return {
+            "statusCode": 400,
+            "body": "Missing path"
+        } 
+    method = event.get("httpMethod", None)
+    if method is None:
+        return {
+            "statusCode": 400,
+            "body": "Missing httpMethod"
+        }
+
+    if path == "/reqstatus" and method == "GET":
+        param = event.get("queryStringParameters", {})
+        request_id = param.get("requestid", None)
+        return retrieve_request(request_id)
+
+    body = event.get("body", {})
+    headers = event.get("headers", {})
+    req = Request.create(path, method, body, headers)
+    return {
+        "statusCode": 200,
+        "body": req.request_id
+    } 
 
 def result_handler(event, context):
-
-    return "Hello, World from result!"
+    request_id = event.get("QueryStringParameters", {}).get("requestid", None)
+    if request_id is None:
+        return {
+            "statusCode": 400,
+            "body": "Missing requestid query param"
+        }
+    result = Result.retrieve(request_id)
+    return {
+        'statusCode': 200,
+        'body': result.to_json()
+    }
