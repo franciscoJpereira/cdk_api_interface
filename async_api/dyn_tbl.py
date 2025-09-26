@@ -4,12 +4,20 @@ from aws_cdk import (
 )
 
 class DynamoTables(Construct):
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+    def __init__(self, 
+                 scope: Construct, 
+                 construct_id: str,
+                 status_table_name: str = "async-api-status",
+                 result_table_name: str = "async-api-result", 
+                 **kwargs) -> None:
+        """
+        DynamoDB construct wrapper, just creates two tables
+        """
         super().__init__(scope, construct_id, **kwargs)
         self.dyn_stat_table = _dynamodb.Table(
             self,
             "StatusTable",
-            table_name="async-api-status",
+            table_name=status_table_name,
             encryption=_dynamodb.TableEncryption.AWS_MANAGED,
             partition_key=_dynamodb.Attribute(
                 name="request_id",
@@ -22,7 +30,7 @@ class DynamoTables(Construct):
         self.dyn_result_table = _dynamodb.Table(
             self,
             "ResultTable",
-            table_name="async-api-result",
+            table_name=result_table_name,
             encryption=_dynamodb.TableEncryption.AWS_MANAGED,
             partition_key=_dynamodb.Attribute(
                 name="request_id",
