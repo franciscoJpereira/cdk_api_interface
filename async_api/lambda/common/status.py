@@ -245,3 +245,9 @@ class Result:
         )
         retrieved.ttl = int(result.get(TTL).get('N', 0))
         return retrieved 
+
+def poll_request_status(request_id: str) -> str:
+    while True:
+        result = Request.retrieve(request_id)
+        print(result.status)
+        time.sleep(5)

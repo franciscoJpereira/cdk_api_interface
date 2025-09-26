@@ -5,31 +5,10 @@ from aws_cdk import (
     aws_lambda as _lambda,
     aws_apigateway as _apigw,
     aws_sqs as _sqs,
-    aws_iam as _iam
 )
 from .lmb_func import AsyncApiLambda
 from .dyn_tbl import DynamoTables
 from constructs import Construct
-
-class Lambdas(Construct):
-    def __init__(self, scope: Construct, construct_id: str, status_dynamo_arn: str, result_dynamo_arn: str, **kwargs) -> None:
-        super().__init__(scope, construct_id, **kwargs)
-
-        self.worker = AsyncApiLambda(
-            self,
-            "Worker",
-            table_arn=status_dynamo_arn,
-            code=_lambda.Code.from_asset("async_api/lambda/"),
-            handler="handlers.worker_handler"
-        )
-
-        self.result = AsyncApiLambda(
-            self,
-            "Result",
-            table_arn=result_dynamo_arn,
-            code=_lambda.Code.from_asset("async_api/lambda/"),
-            handler="handlers.result_handler"
-        )
 
 class AsyncApiQueue(Construct):
     def __init__(self, 
@@ -40,7 +19,7 @@ class AsyncApiQueue(Construct):
         """
         For demo purposes, if a demo flag is added to kwargs, the queue will have a 30 seconds delivery delay
         """
-        super().__init__(scope, construct_id, **kwargs)
+        super().__init__(scope, construct_id)
         self.queue = _sqs.Queue(
             self,
             "Queue",
@@ -55,6 +34,50 @@ class AsyncApiQueue(Construct):
     def add_lambda_to_policy(self, lambda_fn: AsyncApiLambda):
         self.queue.grant_send_messages(lambda_fn.lambda_role)
 
+
+class Lambdas(Construct):
+    def __init__(self, 
+                scope: Construct,
+                construct_id: str,
+                status_dynamo_arn: str,
+                result_dynamo_arn: str,
+                sqs_queue: AsyncApiQueue,
+                **kwargs) -> None:
+        super().__init__(scope, construct_id)
+
+        self.worker = AsyncApiLambda(
+            self,
+            "Worker",
+            table_arn=[status_dynamo_arn],
+            code=_lambda.Code.from_asset("async_api/lambda/"),
+            handler="handlers.worker_handler",
+            environment={
+                "QUEUE_URL": sqs_queue.queue.queue_url 
+            }
+        )
+
+        self.result = AsyncApiLambda(
+            self,
+            "Result",
+            table_arn=[result_dynamo_arn],
+            code=_lambda.Code.from_asset("async_api/lambda/"),
+            handler="handlers.result_handler"
+        )
+
+        if 'demo' in kwargs:
+            self.runner = AsyncApiLambda(
+                self,
+                "Runner",
+                table_arn=[status_dynamo_arn, result_dynamo_arn],
+                code=_lambda.Code.from_asset("async_api/lambda/"),
+                handler="handlers.demo_handler",
+                environment={
+                    "QUEUE_URL": sqs_queue.queue.queue_url 
+                },
+                demo=True,
+                queue=sqs_queue.queue
+            )
+
 class AsyncApi(Construct):
     def __init__(self, 
                  scope: Construct, 
@@ -63,7 +86,7 @@ class AsyncApi(Construct):
                  result_lambda: AsyncApiLambda,
                  api_name: str = "async_api",
                  **kwargs) -> None:
-        super().__init__(scope, construct_id, **kwargs)
+        super().__init__(scope, construct_id)
         self.api = _apigw.RestApi(
             self,
             "API",
@@ -114,20 +137,23 @@ class AsyncApiStack(Stack):
             "AsyncApiTable"
         )        
 
-        self.lambdas = Lambdas(
-            self,
-            "AsyncApiLambda",
-            status_dynamo_arn=self.dynamo.get_status_arn(),
-            result_dynamo_arn=self.dynamo.get_result_arn()
-        )
-
         self.work_queue = AsyncApiQueue(
             self,
             "AsyncApiQueue",
             queue_name="async-api-work-queue",
+            demo=True
         )
 
+        self.lambdas = Lambdas(
+            self,
+            "AsyncApiLambda",
+            status_dynamo_arn=self.dynamo.get_status_arn(),
+            result_dynamo_arn=self.dynamo.get_result_arn(),
+            sqs_queue=self.work_queue,
+            demo=True
+        )
         self.work_queue.add_lambda_to_policy(self.lambdas.worker)
+        self.work_queue.add_lambda_to_policy(self.lambdas.runner)
 
         self.api = AsyncApi(
             self,

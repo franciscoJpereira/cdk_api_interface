@@ -1,7 +1,8 @@
 from constructs import Construct
 from aws_cdk import (
     aws_lambda as _lambda,
-    aws_iam as _iam
+    aws_iam as _iam,
+    aws_lambda_event_sources as _lambda_triggers
 )
 
 class AsyncApiLambda(Construct):
@@ -36,7 +37,7 @@ class AsyncApiLambda(Construct):
     def __init__(self, 
                  scope: Construct, 
                  construct_id: str, 
-                 table_arn: str,
+                 table_arn: list[str],
                  code: _lambda.Code,
                  handler: str,
                  **kwargs) -> None:
@@ -53,7 +54,7 @@ class AsyncApiLambda(Construct):
             :param sqs_queue: The SQS queue to send messages to
             :param kms_key: The KMS key used for encryption by the queue
         """
-        super().__init__(scope, construct_id, **kwargs)
+        super().__init__(scope, construct_id)
 
         self.lambda_policy = _iam.Policy(
             self,
@@ -61,11 +62,12 @@ class AsyncApiLambda(Construct):
             statements=[
                 _iam.PolicyStatement(
                     actions=["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem"],
-                    resources=[table_arn]
+                    resources=table_arn
                 )
             ]
         )
-        # I leave the call, but it is not needed, since SQS takes care via
+        # I leave the call to illustrate what is being created,
+        # but it is not needed, since SQS takes care via
         # grant_send_messages
         #self.__check_sqs(**kwargs)
         self.lambda_role = _iam.Role(
@@ -85,5 +87,12 @@ class AsyncApiLambda(Construct):
             code=code,
             handler=handler,
             runtime = _lambda.Runtime.PYTHON_3_13,
-            role=self.lambda_role
+            role=self.lambda_role,
+            environment=kwargs.get("environment", None)
         )
+        if 'demo' in kwargs:
+            trigger = _lambda_triggers.SqsEventSource(
+                queue=kwargs.get("queue", None),
+                batch_size=kwargs.get("batch_size", 1)
+            )
+            self.function.add_event_source(trigger)
