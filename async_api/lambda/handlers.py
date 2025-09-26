@@ -1,3 +1,4 @@
+import json
 from common.status import Request, Result
 
 def retrieve_request(request_id: str):
@@ -6,8 +7,15 @@ def retrieve_request(request_id: str):
             "statusCode": 400,
             "body": "Missing requestid query param"
         }
-    req = Request.retrieve(request_id)
-    
+    try:
+        req = Request.retrieve(request_id)
+    except Exception as e:
+        return {
+            "statusCode": 400,
+            "body": json.dumps({
+                "error": str(e)
+            })
+        }
     return {
         "statusCode": 200,
         "body": req.to_json() 
@@ -37,7 +45,9 @@ def worker_handler(event, context):
     req = Request.create(path, method, body, headers)
     return {
         "statusCode": 200,
-        "body": req.request_id
+        "body": json.dumps({
+            "request_id": req.request_id
+        })
     } 
 
 def result_handler(event, context):
@@ -47,7 +57,15 @@ def result_handler(event, context):
             "statusCode": 400,
             "body": "Missing requestid query param"
         }
-    result = Result.retrieve(request_id)
+    try:
+        result = Result.retrieve(request_id)
+    except Exception as e:
+        return {
+            "statusCode": 400,
+            "body": json.dumps({
+                "error": str(e)
+            })
+        }
     return {
         'statusCode': 200,
         'body': result.to_json()

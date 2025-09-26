@@ -45,4 +45,3 @@ class DynamoTables(Construct):
 
     def get_result_arn(self) -> str:
         return self.dyn_result_table.table_arn
-
