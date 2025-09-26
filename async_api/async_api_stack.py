@@ -141,7 +141,7 @@ class AsyncApiStack(Stack):
             self,
             "AsyncApiQueue",
             queue_name="async-api-work-queue",
-            demo=True
+            **kwargs 
         )
 
         self.lambdas = Lambdas(
@@ -150,10 +150,11 @@ class AsyncApiStack(Stack):
             status_dynamo_arn=self.dynamo.get_status_arn(),
             result_dynamo_arn=self.dynamo.get_result_arn(),
             sqs_queue=self.work_queue,
-            demo=True
+            **kwargs
         )
         self.work_queue.add_lambda_to_policy(self.lambdas.worker)
-        self.work_queue.add_lambda_to_policy(self.lambdas.runner)
+        if 'demo' in kwargs:
+            self.work_queue.add_lambda_to_policy(self.lambdas.runner)
 
         self.api = AsyncApi(
             self,
