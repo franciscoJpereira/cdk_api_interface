@@ -1,0 +1,12 @@
+{
+  "path": "/weird-cars",
+  "httpMethod": "POST",
+  "body": {
+    "model": "Civic",
+    "maker": "Honda",
+    "color": "light green"
+  },
+  "headers": {
+    "no-header": "no-value"
+  }
+}

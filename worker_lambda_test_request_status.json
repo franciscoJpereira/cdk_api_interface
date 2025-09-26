@@ -1,0 +1,7 @@
+{
+  "path": "/reqstatus",
+  "httpMethod": "GET",
+  "queryStringParameters": {
+    "requestid": "CreatedStatus" 
+  }
+}
