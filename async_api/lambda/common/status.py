@@ -241,7 +241,7 @@ class Result:
             raise Exception(f"No result found for request_id: {request_id}")
         retrieved = cls(
             request_id=request_id,
-            result=result.get(RESULT).get('S', None)
+            result=json.loads(result.get(RESULT).get('S', None))
         )
         retrieved.ttl = int(result.get(TTL).get('N', 0))
         return retrieved 

@@ -41,7 +41,7 @@ def worker_handler(event, context):
     } 
 
 def result_handler(event, context):
-    request_id = event.get("QueryStringParameters", {}).get("requestid", None)
+    request_id = event.get("queryStringParameters", {}).get("requestid", None)
     if request_id is None:
         return {
             "statusCode": 400,
