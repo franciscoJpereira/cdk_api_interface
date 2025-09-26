@@ -203,7 +203,7 @@ class Result:
 
     def __store(self):
         try:
-            client.put_utem(
+            client.put_item(
                 TableName=result_table,
                 Item={
                     REQ_ID: {
@@ -233,14 +233,15 @@ class Result:
                         'S': request_id
                     }
                 }
-            )
+            ).get('Item', None)
         except Exception as e:
             print(e)
             raise Exception(f"Client error while retrieving from results table: {e}")
-        
+        if result is None:
+            raise Exception(f"No result found for request_id: {request_id}")
         retrieved = cls(
             request_id=request_id,
             result=result.get(RESULT).get('S', None)
         )
-        retrieved.ttl = int(result.ttl)
+        retrieved.ttl = int(result.get(TTL).get('N', 0))
         return retrieved 
