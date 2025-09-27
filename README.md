@@ -21,6 +21,10 @@ Each of this lambdas is associated with a corresponding DynamoDB table, used to 
 The worker lambda pushes requests to an SQS queue, from there and for demo purposes, a runner lambda receives the pushed requests after a 30 seconds delay, updates them to running and push them back to the queue.
 Finally, after another 30 seconds, the runner will retrieve the request again and update it to done status, storing the result (just a timestamp and the body as a string) in the results table.
 
+The diagram below shows an overview of the whole project:
+
+![Diagram](assets/CDK_api_diagram.png)
+
 ## How to use
 
 1. Bootstrap the account with the CDK toolkit if you haven't done it yet.
