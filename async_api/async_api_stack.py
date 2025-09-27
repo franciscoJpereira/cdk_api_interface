@@ -60,7 +60,7 @@ class Lambdas(Construct):
             self,
             "Result",
             table_arn=[result_dynamo_arn],
-            code=_lambda.Code.from_asset("async_api/lambda/"),
+            code=_lambda.Code.from_asset("async_api/lambda_fn/"),
             handler="handlers.result_handler"
         )
 
@@ -69,7 +69,7 @@ class Lambdas(Construct):
                 self,
                 "Runner",
                 table_arn=[status_dynamo_arn, result_dynamo_arn],
-                code=_lambda.Code.from_asset("async_api/lambda/"),
+                code=_lambda.Code.from_asset("async_api/lambda_fn/"),
                 handler="handlers.demo_handler",
                 environment={
                     "QUEUE_URL": sqs_queue.queue.queue_url 

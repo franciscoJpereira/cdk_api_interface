@@ -1,58 +1,58 @@
+# AWS CDK API for interfacing with slow systems/long running tasks
 
-# Welcome to your CDK Python project!
+This is my first CDK project, it was built as a way of learning how to use the AWS Python CDK library as well as a curiosity project to demonstrate how to interface with slow systems.
 
-This is a blank project for CDK development with Python.
+The main goal of the system is to provide an HTTP API that allows one to submit queries, push data or start tasks to systems that are either slow or will take their time to complete without the need for the calling system to wait for the result.
 
-The `cdk.json` file tells the CDK Toolkit how to execute your app.
+The system mantains the state of the requests, alongside their data and, finally, the result of the task.
 
-This project is set up like a standard Python project.  The initialization
-process also creates a virtualenv within this project, stored under the `.venv`
-directory.  To create the virtualenv it assumes that there is a `python3`
-(or `python` for Windows) executable in your path with access to the `venv`
-package. If for any reason the automatic creation of the virtualenv fails,
-you can create the virtualenv manually.
+This projects is by no means production ready, nor is it meant to be. A lot of tweaks can be made to the design to make it better or to fit different needs and use cases.
 
-To manually create a virtualenv on MacOS and Linux:
+## How it works
 
-```
-$ python3 -m venv .venv
-```
+It is built around an API hosted on AWS API Gateway, which is used as the interface to the system.
+There are two lambda functions:
 
-After the init process completes and the virtualenv is created, you can use the following
-step to activate your virtualenv.
+1. A worker lambda, used to handle the requests, set them to pending status and push them to the queue and to retrieve the status of a given request.
+2. A result lambda, used to retrieve the result of a request.
 
-```
-$ source .venv/bin/activate
-```
+Each of this lambdas is associated with a corresponding DynamoDB table, used to store the request and its result.
 
-If you are a Windows platform, you would activate the virtualenv like this:
+The worker lambda pushes requests to an SQS queue, from there and for demo purposes, a runner lambda receives the pushed requests after a 30 seconds delay, updates them to running and push them back to the queue.
+Finally, after another 30 seconds, the runner will retrieve the request again and update it to done status, storing the result (just a timestamp and the body as a string) in the results table.
 
-```
-% .venv\Scripts\activate.bat
+## How to use
+
+1. Bootstrap the account with the CDK toolkit if you haven't done it yet.
+
+```bash
+cdk bootstrap
 ```
 
-Once the virtualenv is activated, you can install the required dependencies.
+2. Run deploy
 
-```
-$ pip install -r requirements.txt
-```
-
-At this point you can now synthesize the CloudFormation template for this code.
-
-```
-$ cdk synth
+```bash
+cdk deploy
 ```
 
-To add additional dependencies, for example other CDK libraries, just add
-them to your `setup.py` file and rerun the `pip install -r requirements.txt`
-command.
+3. Test it
 
-## Useful commands
+- For testing purposes, you can run the testing python script (test.py) to send a request, poll the status and retrieve the result.
 
- * `cdk ls`          list all stacks in the app
- * `cdk synth`       emits the synthesized CloudFormation template
- * `cdk deploy`      deploy this stack to your default AWS account/region
- * `cdk diff`        compare deployed stack with current state
- * `cdk docs`        open CDK documentation
+### Recommendation
 
-Enjoy!
+To avoid weird dependency issues, it's best to create a new virtual environment before even trying to run *cdk deploy*, you can do that by running the following commands.
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-dev.txt
+python test.py
+```
+
+If *source* fails, try
+
+```bash
+chmod +x venv/bin/activate
+```

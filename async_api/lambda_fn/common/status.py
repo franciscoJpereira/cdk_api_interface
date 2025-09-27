@@ -251,3 +251,5 @@ def poll_request_status(request_id: str) -> str:
         result = Request.retrieve(request_id)
         print(result.status)
         time.sleep(5)
+        if result.status == DONE:
+            return
